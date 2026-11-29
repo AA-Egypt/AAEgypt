@@ -42,7 +42,15 @@ Route::prefix('{locale}')
     ->middleware(['web', SetLocale::class])
     ->group(function () {
         Route::get('/', function () {
-            return view('public.home');
+            $meetings = rescue(
+                fn () => Meeting::where('is_active', true)->get(['id', 'city', 'type']),
+                null,
+                false
+            );
+
+            return view('public.home', [
+                'meetings' => $meetings,
+            ]);
         })->name('public.home');
 
         Route::get('/who-we-are', function () {

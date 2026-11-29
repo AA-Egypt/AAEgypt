@@ -2,6 +2,131 @@
 
 @php
     $locale = app()->getLocale();
+
+    $cityCatalog = [
+        'cairo' => [
+            'param' => 'Cairo',
+            'name_en' => 'Cairo',
+            'name_ar' => 'القاهرة',
+            'title_en' => 'Cairo Meetings',
+            'title_ar' => 'اجتماعات القاهرة',
+            'sub_en' => 'Maadi, Zamalek, Downtown',
+            'sub_ar' => 'في المعادي والزمالك ووسط البلد',
+        ],
+        'el gouna' => [
+            'param' => 'El Gouna',
+            'name_en' => 'El Gouna',
+            'name_ar' => 'الجونة',
+            'title_en' => 'El Gouna Meetings',
+            'title_ar' => 'اجتماعات الجونة',
+            'sub_en' => 'El Gouna & Red Sea',
+            'sub_ar' => 'الجونة والبحر الأحمر',
+        ],
+        'gouna' => [
+            'param' => 'Gouna',
+            'name_en' => 'El Gouna',
+            'name_ar' => 'الجونة',
+            'title_en' => 'El Gouna Meetings',
+            'title_ar' => 'اجتماعات الجونة',
+            'sub_en' => 'El Gouna & Red Sea',
+            'sub_ar' => 'الجونة والبحر الأحمر',
+        ],
+        'giza' => [
+            'param' => 'Giza',
+            'name_en' => 'Giza',
+            'name_ar' => 'الجيزة',
+            'title_en' => 'Giza Meetings',
+            'title_ar' => 'اجتماعات الجيزة',
+            'sub_en' => 'Sheikh Zayed & Giza',
+            'sub_ar' => 'الشيخ زايد والجيزة',
+        ],
+        'hurghada' => [
+            'param' => 'Hurghada',
+            'name_en' => 'Hurghada',
+            'name_ar' => 'الغردقة',
+            'title_en' => 'Hurghada Meetings',
+            'title_ar' => 'اجتماعات الغردقة',
+            'sub_en' => 'Hurghada & Red Sea',
+            'sub_ar' => 'الغردقة والبحر الأحمر',
+        ],
+        'alexandria' => [
+            'param' => 'Alexandria',
+            'name_en' => 'Alexandria',
+            'name_ar' => 'الإسكندرية',
+            'title_en' => 'Alexandria Meetings',
+            'title_ar' => 'اجتماعات الإسكندرية',
+            'sub_en' => 'Weekly regular meetings',
+            'sub_ar' => 'اجتماعات منتظمة أسبوعياً',
+        ],
+        'online' => [
+            'param' => 'Online',
+            'name_en' => 'Online',
+            'name_ar' => 'عبر الإنترنت',
+            'title_en' => 'Online Meeting',
+            'title_ar' => 'اجتماع عبر الإنترنت',
+            'sub_en' => 'Via Zoom / Virtual',
+            'sub_ar' => 'عبر زووم / عن بعد',
+        ],
+    ];
+
+    if (! isset($meetings) || $meetings === null) {
+        $rawCounts = collect([
+            'Cairo' => 7,
+            'El Gouna' => 2,
+            'Giza' => 1,
+            'Online' => 1,
+        ]);
+    } else {
+        $grouped = collect($meetings)->groupBy(function ($meeting) {
+            $city = trim((string) ($meeting->city ?? ''));
+            if (($meeting->type ?? '') === 'online' || strcasecmp($city, 'Online') === 0) {
+                return 'Online';
+            }
+
+            return $city !== '' ? $city : 'Other';
+        })->map->count();
+
+        $onlineCount = $grouped->pull('Online');
+        $sorted = $grouped->sortDesc();
+        if ($onlineCount !== null) {
+            $sorted->put('Online', $onlineCount);
+        }
+        $rawCounts = $sorted;
+    }
+
+    $totalMeetings = $rawCounts->sum();
+
+    $cityStats = $rawCounts->map(function (int $count, string $cityKey) use ($cityCatalog, $locale) {
+        $lookup = mb_strtolower(trim($cityKey));
+        $meta = $cityCatalog[$lookup] ?? [
+            'param' => $cityKey,
+            'name_en' => $cityKey,
+            'name_ar' => $cityKey,
+            'title_en' => "{$cityKey} Meetings",
+            'title_ar' => "اجتماعات {$cityKey}",
+            'sub_en' => 'Weekly regular meetings',
+            'sub_ar' => 'اجتماعات منتظمة أسبوعياً',
+        ];
+
+        if ($lookup === 'online' && $count > 1) {
+            $meta['title_en'] = 'Online Meetings';
+            $meta['title_ar'] = 'اجتماعات عبر الإنترنت';
+        }
+
+        return [
+            'count' => $count,
+            'param' => $meta['param'],
+            'name' => $locale === 'ar' ? $meta['name_ar'] : $meta['name_en'],
+            'title' => $locale === 'ar' ? $meta['title_ar'] : $meta['title_en'],
+            'subtitle' => $locale === 'ar' ? $meta['sub_ar'] : $meta['sub_en'],
+        ];
+    })->values();
+
+    $heroWeeklyLabel = $locale === 'ar'
+        ? "{$totalMeetings} اجتماعاً أسبوعياً"
+        : ($totalMeetings === 1 ? '1 Meeting Per Week' : "{$totalMeetings} Meetings Per Week");
+
+    $heroCitiesList = $cityStats->pluck('name')->implode($locale === 'ar' ? '، ' : ', ');
 @endphp
 
 @section('content')
@@ -12,7 +137,12 @@
             <div class="max-w-2xl space-y-5">
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
                     <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
-                    <span>{{ __('12 Meetings Per Week') }} &bull; {{ __('Cairo, Giza, Gouna, Hurghada and Online') }}</span>
+                    <span>
+                        {{ $heroWeeklyLabel }}
+                        @if($heroCitiesList !== '')
+                            &bull; {{ $heroCitiesList }}
+                        @endif
+                    </span>
                 </div>
 
                 <h1 class="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
@@ -64,41 +194,26 @@
     </div>
 
     <!-- Stats Grid -->
+    @if($cityStats->isNotEmpty())
     <div>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs text-start">
-                <div class="text-3xl font-extrabold text-emerald-600 mb-1">6</div>
-                <div class="text-sm font-semibold text-slate-800">{{ __('Cairo Meetings') }}</div>
-                <div class="text-xs text-slate-500 mt-1">
-                    @if($locale === 'ar') في المعادي والزمالك ووسط البلد @else Maadi, Zamalek, Downtown @endif
-                </div>
-            </div>
-
-            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs text-start">
-                <div class="text-3xl font-extrabold text-emerald-600 mb-1">2</div>
-                <div class="text-sm font-semibold text-slate-800">{{ __('Giza Meetings') }}</div>
-                <div class="text-xs text-slate-500 mt-1">
-                    @if($locale === 'ar') اجتماعات منتظمة أسبوعياً @else Weekly regular meetings @endif
-                </div>
-            </div>
-
-            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs text-start">
-                <div class="text-3xl font-extrabold text-emerald-600 mb-1">3</div>
-                <div class="text-sm font-semibold text-slate-800">{{ __('Hurghada Meetings') }}</div>
-                <div class="text-xs text-slate-500 mt-1">
-                    @if($locale === 'ar') الغردقة والجونة @else Hurghada & El Gouna @endif
-                </div>
-            </div>
-
-            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs text-start">
-                <div class="text-3xl font-extrabold text-emerald-600 mb-1">1</div>
-                <div class="text-sm font-semibold text-slate-800">{{ __('Online Meeting') }}</div>
-                <div class="text-xs text-slate-500 mt-1">
-                    @if($locale === 'ar') عبر زووم / عن بعد @else Via Zoom / Virtual @endif
-                </div>
-            </div>
+            @foreach($cityStats as $stat)
+                <a href="{{ url($locale . '/meetings?city=' . urlencode($stat['param'])) }}"
+                   class="group bg-white border border-slate-200 hover:border-emerald-500 rounded-xl p-5 shadow-xs hover:shadow-sm transition text-start block">
+                    <div class="text-3xl font-extrabold text-emerald-600 group-hover:text-emerald-700 mb-1">
+                        {{ $stat['count'] }}
+                    </div>
+                    <div class="text-sm font-semibold text-slate-800 group-hover:text-emerald-800">
+                        {{ $stat['title'] }}
+                    </div>
+                    <div class="text-xs text-slate-500 mt-1">
+                        {{ $stat['subtitle'] }}
+                    </div>
+                </a>
+            @endforeach
         </div>
     </div>
+    @endif
 
     <!-- Fellowship Traditions & Purpose Grid -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">

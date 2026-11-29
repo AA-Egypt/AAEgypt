@@ -402,4 +402,75 @@ JS;
         $response->assertSee('Active Zamalek Meeting');
         $response->assertDontSee('Inactive Zamalek Meeting');
     }
+
+    /**
+     * Test homepage dynamically counts active meetings by city and links to meeting finder.
+     */
+    public function test_homepage_dynamically_counts_active_meetings_by_city(): void
+    {
+        $group = Group::create([
+            'name_en' => 'Egypt Group',
+            'name_ar' => 'مجموعة مصر',
+            'slug' => 'egypt-group',
+        ]);
+
+        Meeting::create([
+            'group_id' => $group->id,
+            'name' => 'Cairo Meeting 1',
+            'day_of_week' => 1,
+            'city' => 'Cairo',
+            'type' => 'in_person',
+            'is_active' => true,
+        ]);
+
+        Meeting::create([
+            'group_id' => $group->id,
+            'name' => 'Cairo Meeting 2',
+            'day_of_week' => 3,
+            'city' => 'Cairo',
+            'type' => 'in_person',
+            'is_active' => true,
+        ]);
+
+        Meeting::create([
+            'group_id' => $group->id,
+            'name' => 'Gouna Meeting',
+            'day_of_week' => 0,
+            'city' => 'El Gouna',
+            'type' => 'in_person',
+            'is_active' => true,
+        ]);
+
+        Meeting::create([
+            'group_id' => $group->id,
+            'name' => 'Zoom Meeting',
+            'day_of_week' => 2,
+            'city' => 'Online',
+            'type' => 'online',
+            'is_active' => true,
+        ]);
+
+        Meeting::create([
+            'group_id' => $group->id,
+            'name' => 'Inactive Meeting',
+            'day_of_week' => 4,
+            'city' => 'Cairo',
+            'type' => 'in_person',
+            'is_active' => false,
+        ]);
+
+        $enResponse = $this->get('/en');
+        $enResponse->assertOk();
+        $enResponse->assertSee('4 Meetings Per Week');
+        $enResponse->assertSee('Cairo, El Gouna, Online');
+        $enResponse->assertSee('/en/meetings?city=Cairo', false);
+        $enResponse->assertSee('/en/meetings?city=El+Gouna', false);
+        $enResponse->assertSee('/en/meetings?city=Online', false);
+
+        $arResponse = $this->get('/ar');
+        $arResponse->assertOk();
+        $arResponse->assertSee('4 اجتماعاً أسبوعياً');
+        $arResponse->assertSee('القاهرة، الجونة، عبر الإنترنت');
+        $arResponse->assertSee('/ar/meetings?city=Cairo', false);
+    }
 }

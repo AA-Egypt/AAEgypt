@@ -142,8 +142,10 @@ class BilingualRoutingTest extends TestCase
     {
         $enResponse = $this->get('/en');
         $enResponse->assertOk();
-        $enResponse->assertSee('12 Meetings Per Week');
+        $enResponse->assertSee('11 Meetings Per Week');
         $enResponse->assertSee('Cairo Meetings');
+        $enResponse->assertSee('El Gouna Meetings');
+        $enResponse->assertSee('/en/meetings?city=Cairo', false);
         $enResponse->assertSee('chat.whatsapp.com');
         $enResponse->assertSee('Tradition Three');
         $enResponse->assertSee('images/logo.jpg', false);
@@ -151,8 +153,10 @@ class BilingualRoutingTest extends TestCase
 
         $arResponse = $this->get('/ar');
         $arResponse->assertOk();
-        $arResponse->assertSee('١٢ اجتماعاً أسبوعياً');
+        $arResponse->assertSee('11 اجتماعاً أسبوعياً');
         $arResponse->assertSee('اجتماعات القاهرة');
+        $arResponse->assertSee('اجتماعات الجونة');
+        $arResponse->assertSee('/ar/meetings?city=Cairo', false);
         $arResponse->assertSee('التقليد الثالث');
         $arResponse->assertSee('images/logo.jpg', false);
         $arResponse->assertSee('alt="Alcoholics Anonymous®"', false);
