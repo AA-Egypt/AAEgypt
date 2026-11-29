@@ -11,6 +11,7 @@ use App\Http\Middleware\SetLocale;
 use App\Models\Document;
 use App\Models\Group;
 use App\Models\Meeting;
+use App\Models\Page;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Dms\Audit\DmsAuditLogger;
@@ -23,6 +24,8 @@ Route::get('/', function () {
 });
 
 Route::redirect('/who-we-are', '/en/who-we-are');
+Route::redirect('/reach-out', '/en/reach-out');
+Route::redirect('/contact-us', '/en/reach-out');
 Route::redirect('/privacy', '/en/privacy');
 Route::redirect('/meetings', '/en/meetings');
 Route::get('/search', function (Request $request) {
@@ -43,8 +46,26 @@ Route::prefix('{locale}')
         })->name('public.home');
 
         Route::get('/who-we-are', function () {
-            return view('public.who-we-are');
+            $page = rescue(fn () => Page::where('slug', 'who-we-are')->first(), null, false);
+
+            return view('public.who-we-are', [
+                'page' => $page,
+                'locale' => app()->getLocale(),
+            ]);
         })->name('public.who-we-are');
+
+        Route::get('/reach-out', function () {
+            $page = rescue(fn () => Page::whereIn('slug', ['reach-out', 'contact-us'])->first(), null, false);
+
+            return view('public.reach-out', [
+                'page' => $page,
+                'locale' => app()->getLocale(),
+            ]);
+        })->name('public.reach-out');
+
+        Route::get('/contact-us', function (string $locale) {
+            return redirect("/{$locale}/reach-out");
+        });
 
         Route::get('/privacy', function () {
             return view('public.privacy');

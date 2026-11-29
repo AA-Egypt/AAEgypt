@@ -31,7 +31,7 @@ Route::middleware(['auth', 'mfa.enrolled'])->group(function () {
     // Aliases
     Route::get('/service/dms', [DmsController::class, 'index'])->name('service.dms.index');
     Route::get('/service/documents/audit-logs', [DmsAuditViewController::class, 'index'])->name('service.documents.audit-logs');
-    Route::get('/service/documents/audit-logs', [\App\Http\Controllers\Admin\DmsAuditViewController::class, 'index'])->name('service.documents.audit-logs');
+    Route::get('/service/documents/audit-logs', [DmsAuditViewController::class, 'index'])->name('service.documents.audit-logs');
 });
 
 // DMS subdomain routing - dms.aaegypt.org

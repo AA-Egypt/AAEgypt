@@ -23,6 +23,7 @@
         ['label' => __('Home'), 'url' => url($currentLocale)],
         ['label' => __('Who We Are'), 'url' => url($currentLocale . '/who-we-are')],
         ['label' => __('Meetings'), 'url' => url($currentLocale . '/meetings')],
+        ['label' => __('Reach Out'), 'url' => url($currentLocale . '/reach-out')],
         ['label' => __('Privacy'), 'url' => url($currentLocale . '/privacy')],
     ];
 @endphp

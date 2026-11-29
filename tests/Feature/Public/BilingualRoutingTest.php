@@ -126,7 +126,79 @@ class BilingualRoutingTest extends TestCase
     public function test_unprefixed_public_routes_redirect_to_english_prefix(): void
     {
         $this->get('/who-we-are')->assertRedirect('/en/who-we-are');
+        $this->get('/reach-out')->assertRedirect('/en/reach-out');
+        $this->get('/contact-us')->assertRedirect('/en/reach-out');
         $this->get('/privacy')->assertRedirect('/en/privacy');
+    }
+
+    /**
+     * Test homepage renders bilingual sections, stats, and WhatsApp link.
+     */
+    public function test_homepage_renders_bilingual_sections_and_stats(): void
+    {
+        $enResponse = $this->get('/en');
+        $enResponse->assertOk();
+        $enResponse->assertSee('12 Meetings Per Week');
+        $enResponse->assertSee('Cairo Meetings');
+        $enResponse->assertSee('chat.whatsapp.com');
+        $enResponse->assertSee('Tradition Three');
+
+        $arResponse = $this->get('/ar');
+        $arResponse->assertOk();
+        $arResponse->assertSee('١٢ اجتماعاً أسبوعياً');
+        $arResponse->assertSee('اجتماعات القاهرة');
+        $arResponse->assertSee('التقليد الثالث');
+    }
+
+    /**
+     * Test who we are page renders full preamble and purpose quote.
+     */
+    public function test_who_we_are_renders_full_content_and_quote(): void
+    {
+        $enResponse = $this->get('/en/who-we-are');
+        $enResponse->assertOk();
+        $enResponse->assertSee('Alcoholics Anonymous is a fellowship');
+        $enResponse->assertSee('primary purpose is to help alcoholics to achieve sobriety');
+
+        $arResponse = $this->get('/ar/who-we-are');
+        $arResponse->assertOk();
+        $arResponse->assertSee('مدمنو الخمر المجهولون هي زمالة');
+    }
+
+    /**
+     * Test reach out page displays contact details and redirects from contact-us.
+     */
+    public function test_reach_out_renders_contacts_and_redirects(): void
+    {
+        $enResponse = $this->get('/en/reach-out');
+        $enResponse->assertOk();
+        $enResponse->assertSee('info@aaegypt.org');
+        $enResponse->assertSee('cairoaajust42day@gmail.com');
+        $enResponse->assertSee('+17815307250');
+        $enResponse->assertSee('+201282281394');
+        $enResponse->assertSee('+201110972072');
+
+        $arResponse = $this->get('/ar/reach-out');
+        $arResponse->assertOk();
+        $arResponse->assertSee('تواصل معنا');
+        $arResponse->assertSee('info@aaegypt.org');
+
+        $this->get('/en/contact-us')->assertRedirect('/en/reach-out');
+        $this->get('/ar/contact-us')->assertRedirect('/ar/reach-out');
+    }
+
+    /**
+     * Test header navigation includes reach out.
+     */
+    public function test_header_navigation_includes_reach_out(): void
+    {
+        $enResponse = $this->get('/en');
+        $enResponse->assertSee('/en/reach-out');
+        $enResponse->assertSee('Reach Out');
+
+        $arResponse = $this->get('/ar');
+        $arResponse->assertSee('/ar/reach-out');
+        $arResponse->assertSee('تواصل معنا');
     }
 
     /**
