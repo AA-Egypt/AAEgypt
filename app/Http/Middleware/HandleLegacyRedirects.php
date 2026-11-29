@@ -26,6 +26,10 @@ class HandleLegacyRedirects
             return redirect($redirect->target_url, 301);
         }
 
+        if ($request->query->has('page_id') || $request->query->has('p')) {
+            return redirect('/en', 301);
+        }
+
         return $next($request);
     }
 

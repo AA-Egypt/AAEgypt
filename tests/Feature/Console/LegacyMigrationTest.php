@@ -329,6 +329,17 @@ XML;
         $response->assertStatus(200);
     }
 
+    public function test_legacy_redirects_middleware_redirects_any_unmapped_page_id_or_p_query_with_301(): void
+    {
+        $this->get('/?page_id=123')
+            ->assertStatus(301)
+            ->assertRedirect('/en');
+
+        $this->get('/?p=999')
+            ->assertStatus(301)
+            ->assertRedirect('/en');
+    }
+
     public function test_html_sanitizer_removes_scripts_iframes_styles_and_injected_backlinks(): void
     {
         /** @var MigrateLegacyWordPressCommand $command */
