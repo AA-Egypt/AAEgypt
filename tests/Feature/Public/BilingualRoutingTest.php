@@ -105,6 +105,8 @@ class BilingualRoutingTest extends TestCase
         $response->assertSee('أنا مسؤول');
         $response->assertSee('لا ترتبط بأي طائفة');
         $response->assertSee('/ar/privacy');
+        $response->assertSee('images/logo.jpg', false);
+        $response->assertSee('https://www.aa.org', false);
     }
 
     /**
@@ -118,6 +120,8 @@ class BilingualRoutingTest extends TestCase
         $response->assertSee('I am responsible');
         $response->assertSee('Alcoholics Anonymous is not allied');
         $response->assertSee('/en/privacy');
+        $response->assertSee('images/logo.jpg', false);
+        $response->assertSee('https://www.aa.org', false);
     }
 
     /**
@@ -142,12 +146,16 @@ class BilingualRoutingTest extends TestCase
         $enResponse->assertSee('Cairo Meetings');
         $enResponse->assertSee('chat.whatsapp.com');
         $enResponse->assertSee('Tradition Three');
+        $enResponse->assertSee('images/logo.jpg', false);
+        $enResponse->assertSee('alt="Alcoholics Anonymous®"', false);
 
         $arResponse = $this->get('/ar');
         $arResponse->assertOk();
         $arResponse->assertSee('١٢ اجتماعاً أسبوعياً');
         $arResponse->assertSee('اجتماعات القاهرة');
         $arResponse->assertSee('التقليد الثالث');
+        $arResponse->assertSee('images/logo.jpg', false);
+        $arResponse->assertSee('alt="Alcoholics Anonymous®"', false);
     }
 
     /**
