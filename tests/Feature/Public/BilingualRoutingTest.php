@@ -136,7 +136,7 @@ class BilingualRoutingTest extends TestCase
     }
 
     /**
-     * Test homepage renders bilingual sections, stats, and WhatsApp link.
+     * Test homepage renders bilingual sections and stats without the WhatsApp link.
      */
     public function test_homepage_renders_bilingual_sections_and_stats(): void
     {
@@ -146,7 +146,7 @@ class BilingualRoutingTest extends TestCase
         $enResponse->assertSee('Cairo Meetings');
         $enResponse->assertSee('El Gouna Meetings');
         $enResponse->assertSee('/en/meetings?city=Cairo', false);
-        $enResponse->assertSee('chat.whatsapp.com');
+        $enResponse->assertDontSee('chat.whatsapp.com');
         $enResponse->assertSee('Tradition Three');
         $enResponse->assertSee('images/logo.jpg', false);
         $enResponse->assertSee('alt="Alcoholics Anonymous®"', false);
@@ -157,6 +157,7 @@ class BilingualRoutingTest extends TestCase
         $arResponse->assertSee('اجتماعات القاهرة');
         $arResponse->assertSee('اجتماعات الجونة');
         $arResponse->assertSee('/ar/meetings?city=Cairo', false);
+        $arResponse->assertDontSee('chat.whatsapp.com');
         $arResponse->assertSee('التقليد الثالث');
         $arResponse->assertSee('images/logo.jpg', false);
         $arResponse->assertSee('alt="Alcoholics Anonymous®"', false);
@@ -189,11 +190,16 @@ class BilingualRoutingTest extends TestCase
         $enResponse->assertSee('+17815307250');
         $enResponse->assertSee('+201282281394');
         $enResponse->assertSee('+201110972072');
+        $enResponse->assertSee('wa.me/201282281394', false);
+        $enResponse->assertSee('WhatsApp');
+        $enResponse->assertDontSee('chat.whatsapp.com');
 
         $arResponse = $this->get('/ar/reach-out');
         $arResponse->assertOk();
         $arResponse->assertSee('تواصل معنا');
         $arResponse->assertSee('info@aaegypt.org');
+        $arResponse->assertSee('واتساب');
+        $arResponse->assertDontSee('chat.whatsapp.com');
 
         $this->get('/en/contact-us')->assertRedirect('/en/reach-out');
         $this->get('/ar/contact-us')->assertRedirect('/ar/reach-out');
