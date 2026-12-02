@@ -17,6 +17,9 @@ class Group extends Model
         'name_en',
         'name_ar',
         'slug',
+        'contact_name',
+        'contact_email',
+        'contact_phone',
     ];
 
     protected static function booted(): void

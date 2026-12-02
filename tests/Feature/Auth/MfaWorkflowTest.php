@@ -269,6 +269,10 @@ class MfaWorkflowTest extends TestCase
         // Attempting to access protected routes fails with 403 Forbidden
         $responseService = $this->actingAs($user)->get('/service');
         $responseService->assertStatus(403);
+
+        // Public website pages remain accessible
+        $responseHome = $this->actingAs($user)->get('/en');
+        $responseHome->assertStatus(200);
     }
 
     public function test_subsequent_login_requires_password_and_totp_code_every_time(): void
