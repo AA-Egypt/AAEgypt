@@ -170,10 +170,35 @@ class UserResource extends Resource
                     ->modalDescription('Are you sure you want to clear 2FA for this user? They will need to set up 2FA again on their next login.')
                     ->visible(fn (User $record): bool => ! empty($record->totp_secret))
                     ->action(function (User $record): void {
-                        $record->update(['totp_secret' => null]);
+                        $record->update([
+                            'totp_secret' => null,
+                            'first_login_at' => null,
+                        ]);
 
                         Notification::make()
                             ->title('2FA has been reset')
+                            ->success()
+                            ->send();
+                    }),
+                Tables\Actions\Action::make('reset_setup_limit')
+                    ->label('Reset Setup Window')
+                    ->icon('heroicon-o-arrow-path')
+                    ->color('info')
+                    ->requiresConfirmation()
+                    ->modalHeading('Reset 24-Hour Setup Window')
+                    ->modalDescription('This clears the expired onboarding timer so the user can complete password setup and 2FA enrollment on their next login.')
+                    ->visible(fn (User $record): bool => (bool) (
+                        $record->first_login_at &&
+                        $record->first_login_at->copy()->addHours(24)->isPast() &&
+                        ($record->must_change_password || empty($record->totp_secret))
+                    ))
+                    ->action(function (User $record): void {
+                        $record->update([
+                            'first_login_at' => null,
+                        ]);
+
+                        Notification::make()
+                            ->title('Setup window has been reset')
                             ->success()
                             ->send();
                     }),

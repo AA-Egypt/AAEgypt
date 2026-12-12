@@ -153,10 +153,12 @@ class FilamentUserManagementTest extends TestCase
         $admin = $this->createWebAdmin();
         $targetUser = User::factory()->create([
             'totp_secret' => Crypt::encryptString('JBSWY3DPEHPK3PXP'),
+            'first_login_at' => now()->subDays(5),
         ]);
         session(['mfa_verified' => true]);
 
         $this->assertNotNull($targetUser->totp_secret);
+        $this->assertNotNull($targetUser->first_login_at);
 
         Livewire::actingAs($admin)
             ->test(ListUsers::class)
@@ -164,5 +166,77 @@ class FilamentUserManagementTest extends TestCase
 
         $targetUser->refresh();
         $this->assertNull($targetUser->totp_secret);
+        $this->assertNull($targetUser->first_login_at);
+    }
+
+    public function test_web_admin_can_reset_expired_setup_window_for_user(): void
+    {
+        $admin = $this->createWebAdmin();
+        $targetUser = User::factory()->create([
+            'must_change_password' => true,
+            'totp_secret' => null,
+            'first_login_at' => now()->subHours(25),
+        ]);
+        session(['mfa_verified' => true]);
+
+        Livewire::actingAs($admin)
+            ->test(ListUsers::class)
+            ->assertTableActionVisible('reset_setup_limit', $targetUser)
+            ->callTableAction('reset_setup_limit', $targetUser);
+
+        $targetUser->refresh();
+        $this->assertNull($targetUser->first_login_at);
+    }
+
+    public function test_editing_user_with_new_password_and_must_change_password_resets_onboarding_timestamps(): void
+    {
+        $admin = $this->createWebAdmin();
+        $targetUser = User::factory()->create([
+            'must_change_password' => true,
+            'first_login_at' => now()->subDays(10),
+            'password_changed_at' => now()->subDays(10),
+            'totp_secret' => null,
+        ]);
+        session(['mfa_verified' => true]);
+
+        Livewire::actingAs($admin)
+            ->test(EditUser::class, ['record' => $targetUser->getRouteKey()])
+            ->fillForm([
+                'password' => 'NewTempPassword123!',
+                'must_change_password' => true,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $targetUser->refresh();
+        $this->assertNull($targetUser->first_login_at);
+        $this->assertNull($targetUser->password_changed_at);
+        $this->assertTrue(Hash::check('NewTempPassword123!', $targetUser->password));
+    }
+
+    public function test_editing_user_to_enable_must_change_password_resets_onboarding_timestamps(): void
+    {
+        $admin = $this->createWebAdmin();
+        $targetUser = User::factory()->create([
+            'must_change_password' => false,
+            'first_login_at' => now()->subDays(10),
+            'password_changed_at' => now()->subDays(10),
+            'totp_secret' => null,
+        ]);
+        session(['mfa_verified' => true]);
+
+        Livewire::actingAs($admin)
+            ->test(EditUser::class, ['record' => $targetUser->getRouteKey()])
+            ->fillForm([
+                'password' => '',
+                'must_change_password' => true,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $targetUser->refresh();
+        $this->assertTrue($targetUser->must_change_password);
+        $this->assertNull($targetUser->first_login_at);
+        $this->assertNull($targetUser->password_changed_at);
     }
 }
